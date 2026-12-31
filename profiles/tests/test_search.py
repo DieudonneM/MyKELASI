@@ -187,6 +187,31 @@ def test_api_search_filters_teachers_within_geographic_radius():
 
 
 @pytest.mark.django_db
+def test_api_search_uses_geocoded_service_area_coordinates():
+    subject = Subject.objects.first()
+    area = ServiceArea.objects.first()
+    area.latitude = Decimal("-4.325000")
+    area.longitude = Decimal("15.322000")
+    area.save(update_fields=("latitude", "longitude"))
+    nearby = create_teacher("area-nearby@example.com", "Zone proche", "20000", subject, area)
+
+    distant_area = ServiceArea.objects.exclude(pk=area.pk).first()
+    distant_area.latitude = Decimal("-4.600000")
+    distant_area.longitude = Decimal("15.500000")
+    distant_area.save(update_fields=("latitude", "longitude"))
+    create_teacher("area-distant@example.com", "Zone loin", "20000", subject, distant_area)
+
+    response = APIClient().get(
+        reverse("profiles-api:teacher-search"),
+        {"latitude": "-4.325000", "longitude": "15.322000", "radius_km": "10"},
+    )
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["results"][0]["public_id"] == str(nearby.public_id)
+
+
+@pytest.mark.django_db
 def test_text_search_matches_subject_name(client):
     subject = Subject.objects.get(slug="programmation")
     area = ServiceArea.objects.first()
