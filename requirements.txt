@@ -10,6 +10,7 @@ geographiclib==2.1
 geopy==2.5.0
 gunicorn==27.0.1
 inflection==0.5.1
+openpyxl==3.1.5
 iniconfig==2.3.0
 packaging==26.3
 pillow==12.3.0

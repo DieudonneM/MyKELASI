@@ -67,6 +67,9 @@ def test_home_page_requests_location_when_not_already_authorized(client):
     response = client.get(reverse("home"))
 
     assert "myKelasiRequestUserLocation" in response.content.decode()
+    content = response.content.decode()
+    assert "enableHighAccuracy: true" in content
+    assert "nearby-user-location" in content
 
 
 @pytest.mark.django_db

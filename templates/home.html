@@ -77,7 +77,10 @@
 			attribution: '&copy; OpenStreetMap contributors',
 			maxZoom: 19,
 		}).addTo(map);
+		map.invalidateSize();
+		window.addEventListener('resize', () => map.invalidateSize());
 		let markers = [];
+		let userLocationMarker = null;
 		const showMarkers = teachers => {
 			markers.forEach(marker => map.removeLayer(marker));
 			markers = [];
@@ -108,15 +111,33 @@
 			}
 
 			status.textContent = 'Autorisez la localisation pour afficher les formateurs proches…';
-			navigator.geolocation.getCurrentPosition(async position => {
-				const { latitude, longitude } = position.coords;
-				map.setView([latitude, longitude], 12);
-				L.circleMarker([latitude, longitude], {
-					radius: 7,
-					color: '#1f7a5b',
-					fillColor: '#38a178',
-					fillOpacity: 0.9,
-				}).addTo(map).bindPopup('Votre position approximative');
+			let requestCompleted = false;
+
+			const showUserLocation = async position => {
+				if (requestCompleted) return;
+				requestCompleted = true;
+				const { latitude, longitude, accuracy } = position.coords;
+				const userLocation = [latitude, longitude];
+
+				map.invalidateSize();
+				map.setView(userLocation, 14);
+				if (userLocationMarker) map.removeLayer(userLocationMarker);
+				userLocationMarker = L.marker(userLocation, {
+					icon: L.divIcon({
+						className: 'nearby-user-location',
+						html: '<span aria-label="Votre position"></span>',
+						iconSize: [28, 28],
+						iconAnchor: [14, 14],
+						popupAnchor: [0, -14],
+					}),
+					zIndexOffset: 1000,
+				}).addTo(map);
+				userLocationMarker.bindPopup('Votre position approximative').openPopup();
+
+				const accuracyText = Number.isFinite(accuracy) && accuracy > 0
+					? ` (précision environ ${Math.round(accuracy)} m)`
+					: '';
+				status.textContent = `Position détectée${accuracyText}. Recherche des formateurs proches…`;
 
 				try {
 					const params = new URLSearchParams({ latitude, longitude, radius_km: 30 });
@@ -127,20 +148,42 @@
 					const data = await response.json();
 					showMarkers(data.results.map(teacher => ({ ...teacher, locations: teacher.map_locations })));
 					status.textContent = data.count
-						? `${data.count} formateur(s) trouvé(s) dans un rayon de 30 km.`
-						: 'Aucun formateur géolocalisé dans un rayon de 30 km.';
+						? `Position détectée${accuracyText}. ${data.count} formateur(s) à moins de 30 km.`
+						: `Position détectée${accuracyText}. Aucun formateur à moins de 30 km.`;
 				} catch (error) {
-					status.textContent = 'Les zones disponibles sont affichées. La recherche à proximité est indisponible.';
+					status.textContent = `Position détectée${accuracyText}. La recherche à proximité est indisponible.`;
 				}
-			}, error => {
+			};
+
+			const locationError = (error, allowLowAccuracyFallback = false) => {
+				if (allowLowAccuracyFallback && error.code === error.TIMEOUT) {
+					status.textContent = 'Recherche de votre position avec moins de précision…';
+					navigator.geolocation.getCurrentPosition(
+						showUserLocation,
+						errorWithoutFallback,
+						{ enableHighAccuracy: false, timeout: 20000, maximumAge: 0 },
+					);
+					return;
+				}
+				errorWithoutFallback(error);
+			};
+
+			const errorWithoutFallback = error => {
+				requestCompleted = true;
 				if (error.code === error.PERMISSION_DENIED) {
-					status.textContent = 'Votre position n’est pas partagée. Autorisez-la dans les paramètres du navigateur.';
+					status.textContent = 'Position refusée. Autorisez-la dans les paramètres du navigateur, puis rechargez la page.';
 				} else if (error.code === error.TIMEOUT) {
-					status.textContent = 'La localisation a pris trop de temps. Réessayez.';
+					status.textContent = 'La position n’a pas été trouvée à temps. Vérifiez les services de localisation de Windows.';
 				} else {
-					status.textContent = 'Votre position est indisponible pour le moment.';
+					status.textContent = 'Votre position est indisponible. Vérifiez les paramètres de localisation de Windows et du navigateur.';
 				}
-			}, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+			};
+
+			navigator.geolocation.getCurrentPosition(
+				showUserLocation,
+				error => locationError(error, true),
+				{ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+			);
 		};
 
 		window.myKelasiRequestUserLocation();
