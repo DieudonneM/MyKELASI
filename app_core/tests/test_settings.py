@@ -64,6 +64,36 @@ def test_private_media_root_is_not_public_media_root(settings):
     assert settings.PRIVATE_MEDIA_ROOT.resolve() != settings.MEDIA_ROOT.resolve()
 
 
+def test_database_url_configures_postgresql_connection():
+    project_root = Path(__file__).resolve().parents[2]
+    command = [
+        sys.executable,
+        "-c",
+        (
+            "import django; django.setup(); from django.conf import settings; "
+            "print(settings.DATABASES['default']['ENGINE'])"
+        ),
+    ]
+    environment_variables = os.environ.copy()
+    environment_variables.update(
+        {
+            "DJANGO_SETTINGS_MODULE": "app_core.settings",
+            "DJANGO_ENV": "production",
+            "DATABASE_URL": "postgresql://mykelasi:secret@localhost:5432/mykelasi",
+        }
+    )
+    result = subprocess.run(
+        command,
+        cwd=project_root,
+        env=environment_variables,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip() == "django.db.backends.postgresql"
+
+
 def test_test_environment_disables_api_rate_limiting(settings):
     assert settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] == {
         "auth": None,

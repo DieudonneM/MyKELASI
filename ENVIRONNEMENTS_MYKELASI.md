@@ -18,7 +18,7 @@ Copier `.env.example` vers `.env`, puis remplacer toutes les valeurs d'exemple :
 - `DJANGO_DEBUG` uniquement en développement
 - `DJANGO_ALLOWED_HOSTS`
 - `DJANGO_CSRF_TRUSTED_ORIGINS`
-- `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT`
+- `DATABASE_URL` au format `postgresql://utilisateur:mot-de-passe@hote:5432/base`
 - `EMAIL_BACKEND`, `DEFAULT_FROM_EMAIL` et les variables SMTP si l'envoi SMTP est activé
 - `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET` et `PAYMENT_COMMISSION_RATE`
 

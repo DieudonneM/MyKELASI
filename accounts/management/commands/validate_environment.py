@@ -12,9 +12,7 @@ class Command(BaseCommand):
         required_settings = {
             "DJANGO_SECRET_KEY": settings.SECRET_KEY,
             "DJANGO_ALLOWED_HOSTS": settings.ALLOWED_HOSTS,
-            "POSTGRES_DB": settings.DATABASES["default"].get("NAME"),
-            "POSTGRES_USER": settings.DATABASES["default"].get("USER"),
-            "POSTGRES_PASSWORD": settings.DATABASES["default"].get("PASSWORD"),
+            "DATABASE_URL": os.getenv("DATABASE_URL"),
             "PAYMENT_PROVIDER": settings.PAYMENT_PROVIDER,
             "PAYMENT_WEBHOOK_SECRET": settings.PAYMENT_WEBHOOK_SECRET,
             "PAYMENT_COMMISSION_RATE": settings.PAYMENT_COMMISSION_RATE,
