@@ -50,6 +50,40 @@ def test_complete_verified_teacher_can_publish(client):
 
 
 @pytest.mark.django_db
+def test_complete_unverified_teacher_cannot_publish(client):
+    user = get_user_model().objects.create_user(
+        email="unverified-teacher@example.com",
+        password="Strong-password-2026",
+        account_type="TEACHER",
+        email_verified=False,
+        first_name="Sarah",
+        last_name="Ilunga",
+    )
+    profile = user.teacher_profile
+    profile.headline = "Professeure de mathématiques"
+    profile.bio = "Cours personnalisés pour progresser durablement."
+    profile.years_experience = 5
+    profile.hourly_rate = 25000
+    profile.languages = "Français, lingala"
+    profile.save()
+    profile.subjects.add(Subject.objects.first())
+    profile.levels.add(Level.objects.first())
+    profile.teaching_modes.add(TeachingMode.objects.first())
+    profile.service_areas.add(ServiceArea.objects.first())
+
+    assert profile.completion_percentage == 100
+    assert profile.can_publish is False
+
+    client.force_login(user)
+    response = client.post(reverse("profiles:onboarding-publish"), {"confirm": True})
+
+    profile.refresh_from_db()
+    assert response.status_code == 200
+    assert "vérifiez votre email" in response.content.decode().lower()
+    assert profile.is_public is False
+
+
+@pytest.mark.django_db
 def test_private_teacher_profile_returns_404(client):
     user = get_user_model().objects.create_user(
         email="private@example.com",

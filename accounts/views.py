@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core import signing
@@ -23,7 +23,8 @@ class RegisterView(FormView):
     def form_valid(self, form):
         user = form.save()
         send_verification_email(user, self.request)
-        return super().form_valid(form)
+        login(self.request, user)
+        return redirect("accounts:dashboard")
 
 
 class LoginView(auth_views.LoginView):

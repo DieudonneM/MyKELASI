@@ -17,13 +17,16 @@ class RegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
+            "id",
             "email",
             "first_name",
             "last_name",
             "account_type",
+            "email_verified",
             "password",
             "password_confirm",
         )
+        read_only_fields = ("id", "email_verified")
 
     def validate_email(self, value):
         email = value.strip().lower()
@@ -50,8 +53,6 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         if self.user.status != User.Status.ACTIVE:
             raise AuthenticationFailed("Ce compte n'est pas disponible.")
-        if not self.user.email_verified:
-            raise AuthenticationFailed("Vérifiez votre adresse email avant de vous connecter.")
         if self.user.is_internal:
             code = attrs.get("mfa_code")
             device = getattr(self.user, "mfa_device", None)

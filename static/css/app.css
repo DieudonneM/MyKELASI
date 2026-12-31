@@ -285,6 +285,9 @@ textarea { min-height: 130px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: 0; background: white; border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(66, 198, 148, .13); }
 button[type="submit"] { min-height: 44px; padding: 10px 17px; color: white; background: var(--ink); border: 0; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; transition: transform .2s ease, background .2s ease; }
 button[type="submit"]:hover { background: var(--accent-dark); transform: translateY(-1px); }
+.form-errors { margin: 0 0 24px; padding: 16px 18px; color: #7b241c; background: #fff1ed; border: 1px solid #f0b8aa; border-radius: 8px; }
+.form-errors p { margin: 0 0 10px; font-weight: 700; }
+.form-errors ul { margin: 0; padding-left: 20px; }
 .errorlist { margin-top: 7px; color: var(--danger); padding-left: 20px; font-size: .85rem; }
 .helptext { display: block; margin-top: 6px; color: #687670; font-size: .82rem; }
 .actions { margin-top: 28px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

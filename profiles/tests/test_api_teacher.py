@@ -135,6 +135,30 @@ def test_profile_api_blocks_learner_and_incomplete_publication():
 
 
 @pytest.mark.django_db
+def test_teacher_profile_api_blocks_complete_unverified_publication():
+    user = teacher_with_complete_profile("complete-unverified-api@example.com")
+    user.email_verified = False
+    user.save(update_fields=("email_verified", "updated_at"))
+    client = APIClient()
+    client.force_authenticate(user)
+
+    response = client.get(reverse("profiles-teacher-api:teacher-profile"))
+
+    assert response.status_code == 200
+    assert response.data["completion_percentage"] == 100
+    assert response.data["can_publish"] is False
+
+    response = client.patch(
+        reverse("profiles-teacher-api:teacher-profile"), {"is_public": True}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert "is_public" in response.data
+    user.teacher_profile.refresh_from_db()
+    assert user.teacher_profile.is_public is False
+
+
+@pytest.mark.django_db
 def test_availability_api_is_scoped_and_validates_overlap():
     user = teacher_with_complete_profile("availability-api@example.com")
     other = teacher_with_complete_profile("other-availability-api@example.com")

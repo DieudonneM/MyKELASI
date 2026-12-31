@@ -7,6 +7,22 @@ from django.urls import reverse
 
 
 @pytest.mark.django_db
+def test_registration_form_posts_to_register_and_shows_server_errors(client):
+    get_response = client.get(reverse("accounts:register"))
+    assert get_response.status_code == 200
+    get_content = get_response.content.decode()
+    assert f'action="{reverse("accounts:register")}"' in get_content
+    assert "novalidate" in get_content
+
+    response = client.post(reverse("accounts:register"), {"email": "invalid"})
+
+    assert response.status_code == 200
+    content = response.content.decode()
+    assert "Impossible de créer le compte" in content
+    assert "Vérifiez les champs indiqués" in content
+
+
+@pytest.mark.django_db
 def test_registration_verification_and_login_flow(client):
     response = client.post(
         reverse("accounts:register"),
@@ -21,17 +37,20 @@ def test_registration_verification_and_login_flow(client):
     )
 
     assert response.status_code == 302
-    assert response.url == reverse("accounts:verification-sent")
+    assert response.url == reverse("accounts:dashboard")
     user = get_user_model().objects.get(email="learner@example.com")
     assert user.email_verified is False
     assert len(mail.outbox) == 1
+    assert client.get(reverse("accounts:dashboard")).status_code == 200
+    client.logout()
 
-    blocked_login = client.post(
+    login_before_verification = client.post(
         reverse("accounts:login"),
         {"username": user.email, "password": "Strong-password-2026"},
     )
-    assert blocked_login.status_code == 200
-    assert "Vérifiez votre adresse email" in blocked_login.content.decode()
+    assert login_before_verification.status_code == 302
+    assert login_before_verification.url == reverse("accounts:dashboard")
+    client.logout()
 
     verification_url = re.search(r"https?://[^\s]+", mail.outbox[0].body).group(0)
     verification_response = client.get(verification_url)

@@ -41,7 +41,6 @@ class HomeView(TemplateView):
             }
             for teacher in featured_teachers
         ]
-        context["google_maps_api_key"] = settings.GOOGLE_MAPS_API_KEY
         return context
 
 

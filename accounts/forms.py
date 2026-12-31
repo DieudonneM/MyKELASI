@@ -29,8 +29,3 @@ class EmailAuthenticationForm(AuthenticationForm):
         super().confirm_login_allowed(user)
         if user.status != User.Status.ACTIVE:
             raise forms.ValidationError("Ce compte n'est pas disponible.", code="inactive")
-        if not user.email_verified:
-            raise forms.ValidationError(
-                "Vérifiez votre adresse email avant de vous connecter.",
-                code="email_unverified",
-            )

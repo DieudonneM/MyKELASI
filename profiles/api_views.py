@@ -13,6 +13,7 @@ from .serializers import (
     TeacherProfileSerializer,
     TeacherSearchSerializer,
 )
+from .utils import get_teachers_within_radius
 
 
 class IsTeacher(BasePermission):
@@ -117,6 +118,29 @@ class TeacherSearchAPIView(generics.ListAPIView):
             .prefetch_related("subjects", "levels", "teaching_modes", "service_areas")
             .distinct()
         )
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        latitude = self.request.query_params.get("latitude")
+        longitude = self.request.query_params.get("longitude")
+        radius_km = self.request.query_params.get("radius_km", "50")
+
+        if latitude is None and longitude is None:
+            return queryset
+        if latitude is None or longitude is None:
+            return queryset.none()
+
+        try:
+            latitude = float(latitude)
+            longitude = float(longitude)
+            radius_km = float(radius_km)
+        except ValueError:
+            return queryset.none()
+
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180 or radius_km <= 0:
+            return queryset.none()
+
+        return get_teachers_within_radius(latitude, longitude, radius_km, queryset)
 
 
 class TeacherPublicDetailAPIView(generics.RetrieveAPIView):
