@@ -104,6 +104,40 @@ def test_deployment_environments_enable_https_security(environment):
     assert result.stdout.strip() == "True 31536000 True True"
 
 
+def test_production_configures_whitenoise_static_files():
+    project_root = Path(__file__).resolve().parents[2]
+    command = [
+        sys.executable,
+        "-c",
+        (
+            "import django; django.setup(); from django.conf import settings; "
+            "print(settings.MIDDLEWARE[1], "
+            "settings.STORAGES['staticfiles']['BACKEND'])"
+        ),
+    ]
+    environment_variables = os.environ.copy()
+    environment_variables.update(
+        {
+            "DJANGO_SETTINGS_MODULE": "app_core.settings",
+            "DJANGO_ENV": "production",
+            "DJANGO_SECURE_HSTS_SECONDS": "31536000",
+        }
+    )
+    result = subprocess.run(
+        command,
+        cwd=project_root,
+        env=environment_variables,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    assert result.stdout.strip().split(" ", 1)[0] == (
+        "whitenoise.middleware.WhiteNoiseMiddleware"
+    )
+    assert "whitenoise.storage.CompressedManifestStaticFilesStorage" in result.stdout
+
+
 @pytest.mark.parametrize("hsts_seconds", ("0", "-1"))
 def test_deployment_environments_reject_non_positive_hsts(hsts_seconds):
     project_root = Path(__file__).resolve().parents[2]
